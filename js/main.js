@@ -642,6 +642,7 @@
     invalidateResult();
   });
   elements.input.addEventListener('keydown', (event) => {
+    if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       calculate();
