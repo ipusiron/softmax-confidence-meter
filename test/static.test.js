@@ -116,3 +116,24 @@ test('temperature slider redraws outside the live region and announces once at c
 function exists(relativePath) {
   return fs.existsSync(path.join(root, relativePath));
 }
+
+test('Ctrl/Meta+Enter leaves IME conversion alone and runs once after it ends', () => {
+  const source = read('js/main.js');
+  const binding = source.match(/elements\.input\.addEventListener\('keydown',[\s\S]*?\n  \}\);/)[0];
+  let listener;
+  let runs = 0;
+  let prevented = 0;
+  require('node:vm').runInNewContext(binding, {
+    elements: { input: { addEventListener(type, fn) { listener = fn; } } },
+    calculate() { runs++; }
+  });
+  for (const modifier of ['ctrlKey', 'metaKey']) {
+    runs = prevented = 0;
+    const event = { key: 'Enter', [modifier]: true, preventDefault() { prevented++; } };
+    listener({ ...event, isComposing: true });
+    listener({ ...event, keyCode: 229 });
+    assert.deepEqual([runs, prevented], [0, 0]);
+    listener(event);
+    assert.deepEqual([runs, prevented], [1, 1]);
+  }
+});
